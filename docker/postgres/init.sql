@@ -1,0 +1,3 @@
+CREATE DATABASE account;
+CREATE DATABASE catalog;
+CREATE DATABASE "order";

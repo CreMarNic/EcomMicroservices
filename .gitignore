@@ -1,0 +1,14 @@
+.env
+.env.local
+
+# Local configuration and credentials
+.env.*
+!.env.example
+**/.idea/
+**/.run/
+*.iml
+# Generated output
+**/target/
+**/node_modules/
+**/dist/
+*.log
