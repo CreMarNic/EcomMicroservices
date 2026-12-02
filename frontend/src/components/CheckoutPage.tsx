@@ -6,6 +6,7 @@ import {
     getCart,
     getCurrentUserId,
     removeCartItem,
+    updateCartItem,
     type AuthenticatedUser,
     type Cart,
 } from '../api/ecommerceApi';
@@ -22,6 +23,7 @@ export function CheckoutPage({ user, onLogout }: CheckoutPageProps) {
     const [loading, setLoading] = useState(true);
     const [placingOrder, setPlacingOrder] = useState(false);
     const [error, setError] = useState('');
+    const [updating, setUpdating] = useState(false);
 
     useEffect(() => {
         loadCart();
@@ -29,6 +31,7 @@ export function CheckoutPage({ user, onLogout }: CheckoutPageProps) {
 
     async function loadCart() {
         try {
+            setError('');
             setCart(await getCart(getCurrentUserId()));
         } catch (err) {
             setError(getApiErrorMessage(err, 'Could not load cart'));
@@ -62,10 +65,7 @@ export function CheckoutPage({ user, onLogout }: CheckoutPageProps) {
 
     const itemCount = cart?.items.reduce((total, item) => total + item.quantity, 0) ?? 0;
     const itemTotal = Number(cart?.total ?? 0);
-    const shipping = itemCount > 0 ? 4.99 : 0;
-    const totalBeforeTax = itemTotal + shipping;
-    const tax = totalBeforeTax * 0.1;
-    const orderTotal = totalBeforeTax + tax;
+    const orderTotal = itemTotal;
 
     return (
         <>
@@ -100,49 +100,46 @@ export function CheckoutPage({ user, onLogout }: CheckoutPageProps) {
 
             <div className="checkout-page">
                 <div className="page-title">Review your order</div>
-                {loading && <div>Loading cart...</div>}
-                {error && <div>{error}</div>}
+                {loading && <div>Loading cart. The demo may take a minute to wake up…</div>}
+                {error && <div role="alert">{error} <button onClick={loadCart}>Try again</button></div>}
 
-                {!loading && !error && <div className="checkout-grid">
+                {!loading && <div className="checkout-grid">
                     <div className="order-summary">
                         {cart?.items.length === 0 && <div>Your cart is empty.</div>}
                         {cart?.items.map((item) => (
                             <div key={item.id} className="cart-item-container">
                                 <div className="delivery-date">
-                                    Delivery date: Tuesday, June 21
+                                    Demo order · No physical delivery
                                 </div>
 
                                 <div className="cart-item-details-grid">
-                                    <img className="product-image" src={item.imageUrl}/>
+                                    <img className="product-image" src={item.imageUrl} alt={item.productName}/>
 
                                     <div className="cart-item-details">
                                         <div className="product-name">{item.productName}</div>
                                         <div className="product-price">€{Number(item.price).toFixed(2)}</div>
                                         <div className="product-quantity">
                                             <span>
-                                                Quantity: <span className="quantity-label">{item.quantity}</span>
+                                                Quantity: <select aria-label={`Quantity for ${item.productName}`} value={item.quantity} disabled={updating || placingOrder}
+                                                    onChange={async event => {
+                                                        const quantity = Number(event.target.value);
+                                                        setUpdating(true); setError('');
+                                                        try { setCart(await updateCartItem(getCurrentUserId(), item.productId, quantity)); }
+                                                        catch (err) { setError(getApiErrorMessage(err, 'Could not change quantity.')); }
+                                                        finally { setUpdating(false); }
+                                                    }}>
+                                                    {Array.from({length: Math.max(10, item.quantity)}, (_, i) => i + 1).map(q => <option key={q} value={q}>{q}</option>)}
+                                                </select>
                                             </span>
-                                            <span
+                                            <button disabled={updating || placingOrder}
                                                 className="delete-quantity-link link-primary"
                                                 onClick={() => handleRemoveItem(item.productId)}
                                             >
-                                                Delete
-                                            </span>
+                                                Remove
+                                            </button>
                                         </div>
                                     </div>
 
-                                    <div className="delivery-options">
-                                        <div className="delivery-options-title">
-                                            Choose a delivery option:
-                                        </div>
-                                        <div className="delivery-option">
-                                            <input type="radio" checked readOnly className="delivery-option-input"/>
-                                            <div>
-                                                <div className="delivery-option-date">Tuesday, June 21</div>
-                                                <div className="delivery-option-price">FREE Shipping</div>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
                         ))}
@@ -150,27 +147,12 @@ export function CheckoutPage({ user, onLogout }: CheckoutPageProps) {
 
                     <div className="payment-summary">
                         <div className="payment-summary-title">
-                            Payment Summary
+                            Demo order summary
                         </div>
 
                         <div className="payment-summary-row">
                             <div>Items ({itemCount}):</div>
                             <div className="payment-summary-money">€{itemTotal.toFixed(2)}</div>
-                        </div>
-
-                        <div className="payment-summary-row">
-                            <div>Shipping &amp; handling:</div>
-                            <div className="payment-summary-money">€{shipping.toFixed(2)}</div>
-                        </div>
-
-                        <div className="payment-summary-row subtotal-row">
-                            <div>Total before tax:</div>
-                            <div className="payment-summary-money">€{totalBeforeTax.toFixed(2)}</div>
-                        </div>
-
-                        <div className="payment-summary-row">
-                            <div>Estimated tax (10%):</div>
-                            <div className="payment-summary-money">€{tax.toFixed(2)}</div>
                         </div>
 
                         <div className="payment-summary-row total-row">
@@ -181,9 +163,9 @@ export function CheckoutPage({ user, onLogout }: CheckoutPageProps) {
                         <button
                             className="place-order-button button-primary"
                             onClick={handleCheckout}
-                            disabled={itemCount === 0 || placingOrder}
+                            disabled={itemCount === 0 || placingOrder || updating}
                         >
-                            {placingOrder ? 'Placing order...' : 'Place your order'}
+                            {placingOrder ? 'Placing order...' : 'Place demo order'}
                         </button>
                     </div>
                 </div>}
@@ -191,3 +173,4 @@ export function CheckoutPage({ user, onLogout }: CheckoutPageProps) {
         </>
     )
 }
+

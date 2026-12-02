@@ -87,4 +87,13 @@ class AccountClientTest {
         var error = assertThrows(ResponseStatusException.class, client::getAuthenticatedUserId);
         assertEquals(expected, error.getStatusCode().value());
     }
+
+    @Test
+    void adminCheckFailsClosedUnlessAccountConfirmsRole() {
+        assertEquals(403, assertThrows(ResponseStatusException.class, client::requireAdmin).getStatusCode().value());
+        body = "{\"id\":42,\"roles\":[\"ROLE_USER\"]}";
+        assertEquals(403, assertThrows(ResponseStatusException.class, client::requireAdmin).getStatusCode().value());
+        body = "{\"id\":42,\"roles\":[\"ROLE_ADMIN\"]}";
+        assertDoesNotThrow(client::requireAdmin);
+    }
 }

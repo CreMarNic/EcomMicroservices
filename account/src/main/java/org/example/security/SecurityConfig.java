@@ -29,6 +29,8 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(
+                        org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
                 .cors(Customizer.withDefaults())
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
                 .httpBasic(httpBasic -> httpBasic.authenticationEntryPoint(restAuthenticationEntryPoint()))
@@ -88,7 +90,7 @@ public class SecurityConfig {
             if (user != null) {
                 return org.springframework.security.core.userdetails.User.withUsername(user.getEmail())
                         .password(user.getPassword())
-                        .roles(user.getEmail().equals(adminUsername) ? "ADMIN" : "USER")
+                        .roles(StringUtils.hasText(adminPassword) && user.getEmail().equals(adminUsername) && passwordEncoder.matches(adminPassword, user.getPassword()) ? "ADMIN" : "USER")
                         .build();
             }
 
@@ -103,3 +105,4 @@ public class SecurityConfig {
         };
     }
 }
+

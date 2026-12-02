@@ -1,0 +1,64 @@
+import { test, expect } from '@playwright/test';
+
+// Always targets the isolated local QA deployment; never Neon or the live demo.
+test('registration, cart, checkout, ownership, refresh and logout', async ({ page, request }) => {
+  const email = `portfolio-${Date.now()}@example.test`;
+  const password = 'Local-demo-test-42!';
+  await page.goto('/');
+  await page.screenshot({path: '../docs/screenshots/sign-in.png'});
+  await page.getByRole('button', {name: 'New to EcommerceShop? Register'}).click();
+  await page.getByLabel('Name', {exact:true}).fill('Portfolio reviewer');
+  await page.getByLabel('Email', {exact:true}).fill(email);
+  await page.getByLabel('Password', {exact:true}).fill(password);
+  await page.getByRole('button', {name:'Create account', exact:true}).click();
+  const add = page.getByRole('button', {name:'Add to Cart', exact:true});
+  await expect(add.first()).toBeVisible({timeout:60000});
+  // Avoid exposing even test account identifiers in portfolio screenshots.
+  await page.screenshot({path:'../docs/screenshots/catalog.png', mask:[page.locator('.auth-email')]});
+  await add.nth(0).click();
+  await expect(page.locator('.cart-quantity')).toHaveText('1');
+  await add.nth(1).click();
+  await expect(page.locator('.cart-quantity')).toHaveText('2');
+  await page.locator('.cart-link').click();
+  await expect(page.locator('.cart-item-container')).toHaveCount(2);
+  await page.getByRole('combobox').first().selectOption('2');
+  await expect(page.getByRole('button', {name:'Place demo order'})).toBeEnabled();
+  await page.getByRole('button', {name:'Remove',exact:true}).nth(1).click();
+  await expect(page.locator('.cart-item-container')).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole('combobox').first()).toHaveValue('2');
+  const total = await page.locator('.total-row .payment-summary-money').innerText();
+  await page.screenshot({path:'../docs/screenshots/checkout.png',mask:[page.locator('.auth-email')]});
+  await page.getByRole('button',{name:'Place demo order'}).click();
+  await expect(page.locator('.order-container')).toHaveCount(1);
+  await expect(page.locator('.order-total')).toContainText(total);
+  await page.reload();
+  await expect(page.locator('.order-container')).toHaveCount(1);
+  await page.screenshot({path:'../docs/screenshots/orders.png',mask:[page.locator('.auth-email')]});
+
+  const basic = 'Basic ' + Buffer.from(`${email}:${password}`).toString('base64');
+  const headers = {Authorization:basic};
+  const me = await (await request.get('/api/auth/me',{headers})).json();
+  const orders = await (await request.get(`/api/users/${me.id}/orders`,{headers})).json();
+  const secondEmail = `other-${Date.now()}@example.test`;
+  expect((await request.post('/api/public/users',{data:{name:'Second reviewer',email:secondEmail,password}})).status()).toBe(201);
+  const other = {Authorization: 'Basic ' + Buffer.from(`${secondEmail}:${password}`).toString('base64')};
+  expect((await request.get(`/api/orders/${orders[0].id}`,{headers:other})).status()).toBe(403);
+  expect((await request.delete(`/api/orders/${orders[0].id}`,{headers:other})).status()).toBe(403);
+  expect((await request.post(`/api/users/${me.id}/checkout`,{headers:other})).status()).toBe(403);
+  expect((await request.get(`/api/users/${me.id}/cart`,{headers:other})).status()).toBe(403);
+  expect((await request.get('/api/admin/orders',{headers})).status()).toBe(403);
+  expect((await request.delete('/api/admin/products/1',{headers})).status()).toBe(403);
+  expect((await request.get('/api/admin/users',{headers})).status()).toBe(403);
+  expect((await request.delete('/api/admin/products/1')).status()).toBe(401);
+  await page.getByRole('button',{name:'Logout',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
+  await page.getByLabel('Email', {exact:true}).fill(email);
+  await page.getByLabel('Password', {exact:true}).fill(password);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByRole('link',{name:'Orders',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Orders',exact:true}).click();
+  await expect(page.locator('.order-container')).toHaveCount(1);
+});

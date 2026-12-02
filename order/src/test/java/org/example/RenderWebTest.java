@@ -51,4 +51,11 @@ class RenderWebTest {
                 .header("Access-Control-Request-Method", "GET"))
                 .andExpect(status().isForbidden());
     }
-}
+    @Test
+    void anonymousVisitorsCannotAdministerOrders() throws Exception {
+        mvc().perform(get("/api/admin/orders")).andExpect(status().isUnauthorized());
+        mvc().perform(put("/api/admin/orders/1/status").param("status", "DELIVERED"))
+                .andExpect(status().isUnauthorized());
+        mvc().perform(delete("/api/admin/orders/1")).andExpect(status().isUnauthorized());
+    }}
+

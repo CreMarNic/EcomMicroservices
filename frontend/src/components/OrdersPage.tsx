@@ -51,10 +51,10 @@ export function OrdersPage({ user, onLogout }: OrdersPageProps) {
 
             <div className="orders-page">
                 <div className="page-title">Your Orders</div>
-                {loading && <div>Loading orders...</div>}
-                {error && <div>{error}</div>}
+                {loading && <div>Loading orders. The demo may take a minute to wake up…</div>}
+                {error && <div role="alert">{error} <button onClick={() => window.location.reload()}>Try again</button></div>}
 
-                {!loading && !error && <div className="orders-grid">
+                {!loading && <div className="orders-grid">
                     {orders.length === 0 && <div>You do not have any orders yet.</div>}
                     {orders.map((order) => (
                         <div key={order.id} className="order-container">
@@ -86,7 +86,7 @@ export function OrdersPage({ user, onLogout }: OrdersPageProps) {
                                 {order.items.map((item) => (
                                     <Fragment key={item.id}>
                                         <div className="product-image-container">
-                                            <img src={item.imageUrl}/>
+                                            <img src={item.imageUrl} alt={item.productName}/>
                                         </div>
 
                                         <div className="product-details">
@@ -113,3 +113,4 @@ function formatDate(value: string) {
         year: 'numeric',
     }).format(new Date(value));
 }
+

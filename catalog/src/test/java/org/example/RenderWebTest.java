@@ -51,4 +51,12 @@ class RenderWebTest {
                 .header("Access-Control-Request-Method", "GET"))
                 .andExpect(status().isForbidden());
     }
-}
+    @Test
+    void anonymousVisitorsCannotMutateCatalog() throws Exception {
+        mvc().perform(post("/api/admin/products").contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc().perform(put("/api/admin/products/1").contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc().perform(delete("/api/admin/products/1")).andExpect(status().isUnauthorized());
+    }}
+

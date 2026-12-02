@@ -1,0 +1,19 @@
+# Run with -p portfolio-qa and --env-file .env.example. Uses isolated test data.
+services:
+  postgres:
+    ports: !reset []
+  account:
+    ports: !reset []
+    environment:
+      FRONTEND_URL: http://localhost:5188
+  catalog:
+    ports: !reset []
+    environment:
+      FRONTEND_URL: http://localhost:5188
+  order:
+    ports: !reset []
+    environment:
+      FRONTEND_URL: http://localhost:5188
+  frontend:
+    ports: !override
+      - "127.0.0.1:5188:80"

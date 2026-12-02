@@ -54,6 +54,8 @@ export function SignInPage({ onAuthenticated }: SignInPageProps) {
         <main className="sign-in-page">
             <form className="sign-in-form" onSubmit={handleSubmit}>
                 <div className="sign-in-logo">EcommerceShop</div>
+                <p>Portfolio demo · No payments or real deliveries. Create a test account to explore.</p>
+                <p role="status">The first sign-in may take a minute while the free services wake up.</p>
                 <div className="sign-in-title">
                     {mode === 'register' ? 'Create your account' : 'Sign in to your account'}
                 </div>
@@ -88,12 +90,12 @@ export function SignInPage({ onAuthenticated }: SignInPageProps) {
                         type="password"
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
-                        autoComplete="current-password"
+                        autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                         required
                     />
                 </label>
 
-                {error && <div className="sign-in-error">{error}</div>}
+                {error && <div className="sign-in-error" role="alert">{error}</div>}
 
                 <button className="button-primary sign-in-button" disabled={submitting}>
                     {submitting
@@ -114,3 +116,4 @@ export function SignInPage({ onAuthenticated }: SignInPageProps) {
         </main>
     );
 }
+

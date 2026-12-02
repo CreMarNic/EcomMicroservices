@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
     addCartItem,
-    getApiErrorStatus,
     getApiErrorMessage,
     getCart,
     getCurrentUserId,
-    getLoginDebugInfo,
     getProducts,
     type Product,
     type AuthenticatedUser,
@@ -50,6 +48,7 @@ export function HomePage({ user, onLogout }: HomePageProps) {
 
     async function handleAddToCart(productId: number) {
         try {
+            setError('');
             const quantity = quantities[productId] ?? 1;
             const cart = await addCartItem(getCurrentUserId(), productId, quantity);
 
@@ -57,15 +56,7 @@ export function HomePage({ user, onLogout }: HomePageProps) {
             setAddedProductId(productId);
             setTimeout(() => setAddedProductId(null), 1500);
         } catch (err) {
-            const loginDebugInfo = getLoginDebugInfo();
-            const status = getApiErrorStatus(err) ?? 'no status';
-
-            setError(
-                `${getApiErrorMessage(err, 'Could not add product to cart')} ` +
-                `(status: ${status}, auth saved: ${loginDebugInfo.hasAuth ? 'yes' : 'no'}, ` +
-                `user saved: ${loginDebugInfo.hasUser ? 'yes' : 'no'}, user id: ${loginDebugInfo.userId ?? 'none'}, ` +
-                `api: ${loginDebugInfo.apiBaseUrl})`
-            );
+            setError(getApiErrorMessage(err, 'Could not add this product. Please try again.'));
         }
     }
 
@@ -105,10 +96,10 @@ export function HomePage({ user, onLogout }: HomePageProps) {
             />
 
             <div className="home-page">
-                {loading && <div className="products-message">Loading products...</div>}
-                {error && <div className="products-message">{error}</div>}
+                {loading && <div className="products-message">Loading products. The demo may take a minute to wake up…</div>}
+                {error && <div className="products-message" role="alert">{error} <button onClick={() => window.location.reload()}>Try again</button></div>}
 
-                {!loading && !error && (
+                {!loading && (
                     <>
                         {filteredProducts.length === 0 && (
                             <div className="products-message">
@@ -121,7 +112,7 @@ export function HomePage({ user, onLogout }: HomePageProps) {
                                 {filteredProducts.map((product) => (
                                     <div key={product.id} className="product-container">
                                         <div className="product-image-container">
-                                            <img className="product-image" src={product.imageUrl}/>
+                                            <img className="product-image" src={product.imageUrl} alt={product.name}/>
                                         </div>
 
                                         <div className="product-name limit-text-to-2-lines">
@@ -134,6 +125,7 @@ export function HomePage({ user, onLogout }: HomePageProps) {
 
                                         <div className="product-quantity-container">
                                             <select
+                                                aria-label={`Quantity for ${product.name}`}
                                                 value={quantities[product.id] ?? 1}
                                                 onChange={(event) =>
                                                     setQuantities({
@@ -180,3 +172,4 @@ export function HomePage({ user, onLogout }: HomePageProps) {
 function getCartQuantity(items: { quantity: number }[]) {
     return items.reduce((total, item) => total + item.quantity, 0);
 }
+

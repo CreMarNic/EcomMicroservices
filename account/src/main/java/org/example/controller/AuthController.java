@@ -35,6 +35,9 @@ public class AuthController {
             );
         }
 
+        response = new java.util.HashMap<>(response);
+        response.put("roles", authentication.getAuthorities().stream()
+                .map(authority -> authority.getAuthority()).toList());
         return ResponseEntity.ok(response);
     }
 }

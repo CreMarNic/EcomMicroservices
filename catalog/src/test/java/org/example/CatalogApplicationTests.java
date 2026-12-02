@@ -26,6 +26,10 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 class CatalogApplicationTests {
+    // Product CRUD behavior is tested as an authorized administrator.
+    // RenderWebTest and AccountClientTest separately verify authorization rejection.
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    org.example.service.AccountClient accounts;
     @Container
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
 

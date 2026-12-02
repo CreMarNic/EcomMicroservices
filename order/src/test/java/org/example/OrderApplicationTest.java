@@ -136,4 +136,31 @@ class OrderApplicationTest {
         assertEquals(1, products.findById(product.getId()).orElseThrow().getStock());
         assertEquals(1, carts.getCartByUserId(1L).getItems().size());
     }
+
+    @Test
+    void anotherAccountCannotReadDeleteOrCheckoutUsersOrders() {
+        products.save(new Product(42L, "Test product", null, new BigDecimal("12.50"), 5, null));
+        carts.addItem(1L, 42L, 1);
+        var order = orders.checkoutCart(1L);
+        when(accounts.getAuthenticatedUserId()).thenReturn(2L);
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> orders.getOrderById(order.getId())).getStatusCode().value());
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> orders.deleteOrder(order.getId())).getStatusCode().value());
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> orders.checkoutCart(1L)).getStatusCode().value());
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> carts.removeItem(1L, 42L)).getStatusCode().value());
+        assertEquals(1, orderRepository.count());
+    }
+
+    @Test
+    void quantityChangesAndRemovalPersistAcrossRequests() {
+        products.save(new Product(42L, "Test product", null, new BigDecimal("12.50"), 5, null));
+        carts.addItem(1L, 42L, 1);
+        carts.updateItemQuantity(1L, 42L, 3);
+        assertEquals(0, new BigDecimal("37.50").compareTo(carts.getCartByUserId(1L).getTotal()));
+        carts.removeItem(1L, 42L);
+        assertTrue(carts.getCartByUserId(1L).getItems().isEmpty());
+    }
 }

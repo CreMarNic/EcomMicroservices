@@ -125,6 +125,7 @@ public class CartService {
 
     private CartDTO toDTO(Cart cart) {
         List<CartItemDTO> items = cartItemRepository.findByCartId(cart.getId()).stream()
+                .sorted(java.util.Comparator.comparing(CartItem::getId))
                 .map(this::toDTO)
                 .toList();
 

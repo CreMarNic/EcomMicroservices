@@ -49,6 +49,7 @@ services:
     environment:
       SERVER_PORT: 8081
       DB_URL: jdbc:postgresql://postgres:5432/catalog
+      ACCOUNT_URL: http://account:8082
       DB_USERNAME: ${DB_USERNAME:-ecommerce}
       DB_PASSWORD: ${DB_PASSWORD:-ecommerce_dev_password}
     ports:
@@ -92,3 +93,4 @@ services:
 
 volumes:
   postgres_data:
+

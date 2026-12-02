@@ -58,10 +58,13 @@ public class OrderService {
     }
 
     public OrderDTO getOrderById(Long orderId) {
-        return toDTO(findOrderById(orderId));
+        Order order = findOrderById(orderId);
+        userReferences.getOrCreate(order.getUser().getId());
+        return toDTO(order);
     }
 
     public OrderDTO checkoutCart(Long userId) {
+        userReferences.getOrCreate(userId);
         Cart cart = cartRepository.findByUserId(userId);
 
         if (cart == null) {
@@ -126,6 +129,15 @@ public class OrderService {
 
     public void deleteOrder(Long orderId) {
         Order order = findOrderById(orderId);
+        userReferences.getOrCreate(order.getUser().getId());
+        deleteVerifiedOrder(order);
+    }
+
+    public void deleteOrderAsAdmin(Long orderId) {
+        deleteVerifiedOrder(findOrderById(orderId));
+    }
+
+    private void deleteVerifiedOrder(Order order) {
         if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CANCELLED) {
             throw new APIException("Only pending or cancelled orders can be deleted");
         }

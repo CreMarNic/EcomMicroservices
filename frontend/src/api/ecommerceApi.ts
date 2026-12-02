@@ -65,7 +65,7 @@ export type RegisterUserRequest = {
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL ?? '/api',
     timeout: 90000,
-    withCredentials: true,
+    withCredentials: false,
     xsrfCookieName: 'XSRF-TOKEN',
     xsrfHeaderName: 'X-XSRF-TOKEN',
 });
@@ -77,10 +77,13 @@ const authenticatedClients = [accountApi, orderApi];
 
 const authStorageKey = 'ecommerceShopAuth';
 const userStorageKey = 'ecommerceShopUser';
+// Remove credentials persisted by older versions; sign in once per browser tab.
+localStorage.removeItem(authStorageKey);
+localStorage.removeItem(userStorageKey);
 let currentAuthHeader = getStoredValue(authStorageKey);
 
 function getStoredValue(key: string) {
-    return localStorage.getItem(key) ?? sessionStorage.getItem(key);
+    return sessionStorage.getItem(key);
 }
 
 function setCurrentAuthHeader(authHeader: string | null) {
@@ -120,7 +123,7 @@ export function hasStoredAuth() {
 
 export function getStoredUser() {
     const storedUser = getStoredValue(userStorageKey);
-    return storedUser ? JSON.parse(storedUser) as AuthenticatedUser : null;
+    try { return storedUser ? JSON.parse(storedUser) as AuthenticatedUser : null; } catch { return null; }
 }
 
 export function clearAuth() {
@@ -133,13 +136,13 @@ export function clearAuth() {
 
 export async function getAuthenticatedUser() {
     const response = await accountApi.get<AuthenticatedUser>('/auth/me');
-    localStorage.setItem(userStorageKey, JSON.stringify(response.data));
+    sessionStorage.setItem(userStorageKey, JSON.stringify(response.data));
     return response.data;
 }
 
 export async function authenticate(username: string, password: string) {
     const authHeader = `Basic ${btoa(`${username}:${password}`)}`;
-    localStorage.setItem(authStorageKey, authHeader);
+    sessionStorage.setItem(authStorageKey, authHeader);
     setCurrentAuthHeader(authHeader);
 
     try {
@@ -167,32 +170,23 @@ export function getCurrentUserId() {
 
 export function getApiErrorMessage(error: unknown, fallback: string) {
     if (axios.isAxiosError(error)) {
-        const responseMessage = error.response?.data?.message;
-
-        if (typeof responseMessage === 'string' && responseMessage.length > 0) {
-            return responseMessage;
-        }
+        const status = error.response?.status;
+        if (!status || status >= 500) return 'The demo service is waking up or temporarily unavailable. Please wait a minute and try again.';
+        if (status === 401) return 'Please sign in again. Check your email and password.';
+        if (status === 403) return 'You do not have permission to perform this action.';
+        if (status === 404) return 'This item is no longer available. Refresh the page and try again.';
     }
-
-    return error instanceof Error ? error.message : fallback;
+    return fallback;
 }
 
 export function getApiErrorStatus(error: unknown) {
     return axios.isAxiosError(error) ? error.response?.status : undefined;
 }
 
-export function getLoginDebugInfo() {
-    const savedAuth = getStoredValue(authStorageKey);
-    const savedUser = getStoredUser();
-
-    return {
-        hasAuth: Boolean(savedAuth),
-        hasUser: Boolean(savedUser),
-        userId: savedUser?.id,
-        apiBaseUrl: orderApi.defaults.baseURL,
-    };
+export async function updateCartItem(userId: number, productId: number, quantity: number) {
+    const response = await orderApi.put<Cart>(`/users/${userId}/cart/items`, { productId, quantity }, { headers: getAuthHeaders() });
+    return response.data;
 }
-
 export async function getProducts() {
     const response = await catalogApi.get<Product[]>('/public/products');
     return response.data;
@@ -241,3 +235,4 @@ export async function deleteOrder(orderId: number) {
         headers: getAuthHeaders(),
     });
 }
+

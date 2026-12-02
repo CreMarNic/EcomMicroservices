@@ -55,7 +55,7 @@ public class OrderController {
 
     @DeleteMapping("/admin/orders/{orderId}")
     public ResponseEntity<Void> deleteOrder(@PathVariable Long orderId) {
-        orderService.deleteOrder(orderId);
+        orderService.deleteOrderAsAdmin(orderId);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 }

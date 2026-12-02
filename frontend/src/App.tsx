@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import {
   clearAuth,
   getAuthenticatedUser,
+  getApiErrorStatus,
   getStoredUser,
   hasStoredAuth,
   type AuthenticatedUser,
@@ -16,6 +17,8 @@ function App() {
   const [authenticated, setAuthenticated] = useState(hasStoredAuth())
   const [user, setUser] = useState<AuthenticatedUser | null>(getStoredUser())
   const [checkingLogin, setCheckingLogin] = useState(hasStoredAuth())
+  const [connectionError, setConnectionError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!hasStoredAuth()) {
@@ -28,15 +31,19 @@ function App() {
           setUser(authenticatedUser)
           setAuthenticated(true)
         })
-        .catch(() => {
-          clearAuth()
-          setUser(null)
-          setAuthenticated(false)
+        .catch((error) => {
+          if (getApiErrorStatus(error) === 401 || getApiErrorStatus(error) === 403) {
+            clearAuth()
+            setUser(null)
+            setAuthenticated(false)
+          } else {
+            setConnectionError(true)
+          }
         })
         .finally(() => {
           setCheckingLogin(false)
         })
-  }, [])
+  }, [attempt])
 
   function handleAuthenticated(authenticatedUser: AuthenticatedUser) {
     setUser(authenticatedUser)
@@ -51,6 +58,13 @@ function App() {
 
   if (checkingLogin) {
     return <p role="status">Connecting to the demo. The services may take a minute to start…</p>
+  }
+
+  if (connectionError) {
+    return <main className="sign-in-page"><div className="sign-in-form" role="alert">
+      <p>The demo is taking longer to wake up. Your session has been kept.</p>
+      <button onClick={() => { setConnectionError(false); setCheckingLogin(true); setAttempt(attempt + 1) }}>Try again</button>
+    </div></main>
   }
 
   if (!authenticated) {
