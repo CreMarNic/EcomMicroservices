@@ -70,6 +70,7 @@ services:
       DB_USERNAME: ${DB_USERNAME:-ecommerce}
       DB_PASSWORD: ${DB_PASSWORD:-ecommerce_dev_password}
       ACCOUNT_URL: http://account:8082
+      CATALOG_URL: http://catalog:8081
     ports:
       - "127.0.0.1:8084:8084"
     depends_on:

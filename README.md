@@ -294,9 +294,13 @@ must be handled in the frontend. Neon has its own compute and storage quotas.
 Check the providers' current limits before deployment; continuous availability
 at no cost is not guaranteed.
 
-The order service stores product records independently of the catalog. Product
-synchronization and distributed stock management are not implemented, so a
-successful login/product-list demo does not establish a complete checkout flow.
+Order imports missing products from catalog when adding to cart, preserving
+catalog IDs. Set `CATALOG_URL` on the Render order service to catalog's actual
+public HTTPS URL, without `/api` or a trailing slash, and redeploy order.
+For existing Blueprints, add this variable manually in Render's Environment page.
+Locally it defaults to `http://localhost:8081`; Compose uses `http://catalog:8081`.
+Imported products are local snapshots. Later catalog edits and stock changes
+are not synchronized; distributed inventory management remains unimplemented.
 Before a public deployment, review authorization on cart/order endpoints and
 replace development schema management with versioned migrations as appropriate.
 

@@ -39,6 +39,7 @@ class OrderApplicationTest {
     }
 
     @MockitoBean AccountClient accounts;
+    @MockitoBean org.example.service.CatalogClient catalog;
     @Autowired CartService carts;
     @Autowired OrderService orders;
     @Autowired UserRepository users;
@@ -70,6 +71,31 @@ class OrderApplicationTest {
     }
 
     @Test
+    void importsMissingCatalogProductAndPreservesIdAcrossCheckout() {
+        when(catalog.getProduct(42L)).thenReturn(new Product(42L, "Catalog product", null,
+                new BigDecimal("12.50"), 5, null));
+        assertEquals(0, products.count());
+        var cart = carts.addItem(1L, 42L, 2);
+        assertEquals(42L, cart.getItems().getFirst().getProductId());
+        assertEquals(0, new BigDecimal("25.00").compareTo(cart.getTotal()));
+        orders.checkoutCart(1L);
+        carts.addItem(1L, 42L, 1);
+        assertEquals(3, products.findById(42L).orElseThrow().getStock());
+        org.mockito.Mockito.verify(catalog, org.mockito.Mockito.times(1)).getProduct(42L);
+    }
+
+    @Test
+    void missingCatalogProductDoesNotLeavePartialCart() {
+        when(catalog.getProduct(42L)).thenThrow(
+                new org.example.exceptions.ResourceNotFoundException("Product", "id", 42L));
+        assertThrows(org.example.exceptions.ResourceNotFoundException.class,
+                () -> carts.addItem(1L, 42L, 1));
+        assertEquals(0, products.count());
+        assertEquals(0, cartRepository.count());
+        assertEquals(0, cartItems.count());
+    }
+
+    @Test
     void firstOrderHistoryRequestReturnsEmptyList() {
         assertTrue(orders.getOrdersByUserId(1L).isEmpty());
         assertTrue(users.existsById(1L));
@@ -85,7 +111,7 @@ class OrderApplicationTest {
 
     @Test
     void checkoutPersistsOrderAndClearsCart() {
-        Product product = products.save(new Product(null, "Test product", null,
+        Product product = products.save(new Product(42L, "Test product", null,
                 new BigDecimal("12.50"), 5, null));
         carts.addItem(1L, product.getId(), 2);
 
@@ -99,7 +125,7 @@ class OrderApplicationTest {
 
     @Test
     void insufficientStockRollsBackCheckout() {
-        Product product = products.save(new Product(null, "Test product", null,
+        Product product = products.save(new Product(42L, "Test product", null,
                 new BigDecimal("12.50"), 1, null));
         carts.addItem(1L, product.getId(), 2);
 

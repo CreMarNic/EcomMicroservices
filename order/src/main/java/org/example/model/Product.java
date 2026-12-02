@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 public class Product {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // Catalog owns product IDs; order stores a local reference/snapshot.
     private Long id;
 
     @NotBlank

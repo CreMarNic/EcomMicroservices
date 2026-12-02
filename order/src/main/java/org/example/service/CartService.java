@@ -25,17 +25,20 @@ public class CartService {
     private final CartItemRepository cartItemRepository;
     private final ProductRepository productRepository;
     private final UserReferenceService userReferences;
+    private final CatalogClient catalog;
 
     public CartService(
             CartRepository cartRepository,
             CartItemRepository cartItemRepository,
             ProductRepository productRepository,
-            UserReferenceService userReferences
+            UserReferenceService userReferences,
+            CatalogClient catalog
     ) {
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.productRepository = productRepository;
         this.userReferences = userReferences;
+        this.catalog = catalog;
     }
 
     public CartDTO getCartByUserId(Long userId) {
@@ -46,7 +49,9 @@ public class CartService {
     public CartDTO addItem(Long userId, Long productId, Integer quantity) {
         validateQuantity(quantity);
         Cart cart = getOrCreateCart(userId);
-        Product product = getProduct(productId);
+        // Import a missing catalog product without resetting locally managed stock.
+        Product product = productRepository.findById(productId)
+                .orElseGet(() -> productRepository.save(catalog.getProduct(productId)));
 
         CartItem cartItem = cartItemRepository.findByCartIdAndProductId(cart.getId(), productId);
 
